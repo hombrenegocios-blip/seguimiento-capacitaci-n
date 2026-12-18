@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <!-- SEGURIDAD: limita a qué dominios se puede conectar/cargar recursos la página, como capa
          adicional de defensa. No sustituye corregir las Reglas de Firebase (eso es lo esencial). -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self' https://cdnjs.cloudflare.com; img-src 'self' data: https:; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.googleapis.com https://*.firebasestorage.app https://firebasestorage.googleapis.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://*.firebaseio.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self' https://cdnjs.cloudflare.com; img-src 'self' data: https:; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.googleapis.com https://*.firebasestorage.app https://firebasestorage.googleapis.com; frame-src 'self' https://*.firebaseio.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none';">
     <title>Sistema Integral CAP - Nuevos Ingresos & Gerenciales</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
@@ -253,6 +253,40 @@
             <input type="password" id="login-password" placeholder="Contraseña" autocapitalize="off" autocorrect="off" spellcheck="false" onkeypress="if(event.key==='Enter') login()" style="width:100%; padding:10px; margin-bottom:20px;">
             <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="login()">Entrar</button>
             <p id="login-error" style="color:red; display:none; margin-top:10px;">Datos incorrectos</p>
+        </div>
+    </div>
+
+    <div id="adminUserModal" class="login-modal" style="display:none; z-index:2310;">
+        <div class="login-content" style="max-width:440px; text-align:left; max-height:90vh; overflow-y:auto;">
+            <h2 id="adm-modal-title" style="text-align:center; font-size:17px; margin:0 0 12px 0;"></h2>
+            <label style="font-size:12px;font-weight:bold;">Correo de acceso</label>
+            <input type="text" id="adm-email" placeholder="nombre@universidadprestocash.mx" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%; padding:8px; margin-bottom:10px;">
+            <label style="font-size:12px;font-weight:bold;">Nombre</label>
+            <input type="text" id="adm-name" placeholder="Nombre que se mostrará" maxlength="40" style="width:100%; padding:8px; margin-bottom:10px;">
+            <label style="font-size:12px;font-weight:bold;">Tipo de acceso</label>
+            <select id="adm-role" onchange="toggleAdminRoleZones()" style="width:100%; padding:8px; margin-bottom:8px;">
+                <option value="ZONES">Por zona (solo las zonas que marques)</option>
+                <option value="ALL">Administrador total (todas las zonas y herramientas)</option>
+            </select>
+            <div id="adm-zones-row" style="margin-bottom:10px;">
+                <label style="margin-right:12px;font-size:12px;cursor:pointer;"><input type="checkbox" id="adm-zone-1"> Zona 1</label>
+                <label style="margin-right:12px;font-size:12px;cursor:pointer;"><input type="checkbox" id="adm-zone-2"> Zona 2</label>
+                <label style="margin-right:12px;font-size:12px;cursor:pointer;"><input type="checkbox" id="adm-zone-3"> Zona 3</label>
+                <label style="margin-right:12px;font-size:12px;cursor:pointer;"><input type="checkbox" id="adm-zone-4"> Zona 4</label>
+            </div>
+            <label style="font-size:12px;font-weight:bold;">Contraseña</label>
+            <div style="display:flex; gap:6px; margin-bottom:4px;">
+                <input type="password" id="adm-pass" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" style="flex:1; padding:8px;">
+                <button type="button" class="btn btn-sm" style="background:#e0e0e0;color:#333;" onclick="toggleAdminPassVisibility()" title="Mostrar/Ocultar"><i class="fas fa-eye"></i></button>
+                <button type="button" class="btn btn-sm btn-info" onclick="generateAdminPassword()" title="Generar contraseña segura"><i class="fas fa-magic"></i> Generar</button>
+                <button type="button" class="btn btn-sm" style="background:#e0e0e0;color:#333;" onclick="copyAdminPassword()" title="Copiar"><i class="fas fa-copy"></i></button>
+            </div>
+            <p id="adm-pass-hint" style="font-size:10.5px;color:#888;margin:0 0 8px 0;"></p>
+            <p id="adm-modal-msg" style="font-size:11.5px;font-weight:bold;min-height:16px;margin:0 0 6px 0;"></p>
+            <div style="display:flex; gap:10px; margin-top:8px;">
+                <button class="btn" style="flex:1; justify-content:center; background:#e0e0e0; color:#333;" onclick="closeAdminUserModal()"><i class="fas fa-times"></i> Cancelar</button>
+                <button id="adm-save-btn" class="btn btn-success" style="flex:1; justify-content:center;" onclick="saveAdminUserForm()"><i class="fas fa-check"></i> Guardar</button>
+            </div>
         </div>
     </div>
 
@@ -981,6 +1015,24 @@
 
                 </div>
 
+                <!-- ===== CUENTAS DE ACCESO (solo administradores totales): agregar / editar / quitar ===== -->
+                <div id="admin-accounts-box" style="display:none; margin-top:16px; background:#e8eaf6; border:1px solid #9fa8da; border-radius:10px; padding:18px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <i class="fas fa-users-cog" style="color:#1a237e;font-size:18px;"></i>
+                            <strong style="color:#1a237e;font-size:14px;">Cuentas de Acceso (Administración)</strong>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-success" onclick="openAdminUserModal()"><i class="fas fa-user-plus"></i> Agregar usuario</button>
+                    </div>
+                    <p style="font-size:11.5px;color:#666;margin:0 0 10px 0;">
+                        Agrega, edita (nombre, zonas, contraseña) o quita a quienes pueden entrar a la plataforma. Las cuentas actuales siguen funcionando igual; si quitas una, puedes restaurarla después.
+                    </p>
+                    <div id="admin-accounts-body"></div>
+                    <div style="margin-top:10px;">
+                        <span id="admin-accounts-msg" style="font-size:11px; font-weight:bold;"></span>
+                    </div>
+                </div>
+
                 <!-- ===== USUARIOS Y PERMISOS (solo administradores) ===== -->
                 <div id="users-permissions-box" style="display:none; margin-top:16px; background:#e8eaf6; border:1px solid #9fa8da; border-radius:10px; padding:18px;">
                     <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
@@ -1031,6 +1083,540 @@
             "EUGENIA@UNIVERSIDADPRESTOCASH.MX": { pass: "EUGENIAMASTER2", zone: "ALL", name: "Eugenia" },
             "EDUARDO.MASTER@UNIVERSIDADPRESTOCASH.MX": { pass: "EDUARDO.MASTER", zone: "ALL", name: "Eduardo Master" }
         };
+
+        // =====================================================================================
+        //  CUENTAS DE ADMINISTRACIÓN (agregar / editar / quitar)
+        //  Las cuentas de USERS (arriba) siguen funcionando exactamente igual. Los cambios que se
+        //  hagan desde el panel se guardan en Firebase (adminUsers) como "ajustes" encima de ellas:
+        //  una cuenta base solo se desactiva (se puede restaurar), nunca se borra del código.
+        //  Las contraseñas nuevas/cambiadas NO se guardan en texto: se guarda un hash con sal.
+        // =====================================================================================
+        const ADMIN_ZONES = ['ZONA 1', 'ZONA 2', 'ZONA 3', 'ZONA 4'];
+        let adminUsersOverrides = {};   // { llaveCorreo: { email, name, zone, disabled, passHash, salt, passUpdatedAt } }
+        let loginBusy = false;
+        let _forcedLogout = false;
+
+        // SHA-256 en JS puro (no depende de HTTPS ni de crypto.subtle, funciona también abriendo el archivo local)
+        const _SHA_K = [
+            0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+            0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+            0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+            0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+            0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+            0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+            0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+            0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+        ];
+        function sha256Hex(msg) {
+            const utf8 = unescape(encodeURIComponent(String(msg)));
+            const l = utf8.length;
+            const n = (((l + 8) >> 6) + 1) * 16;
+            const w = new Array(n).fill(0);
+            for (let i = 0; i < l; i++) w[i >> 2] |= utf8.charCodeAt(i) << (24 - (i % 4) * 8);
+            w[l >> 2] |= 0x80 << (24 - (l % 4) * 8);
+            w[n - 1] = l * 8;
+            const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+            const rotr = (x, c) => (x >>> c) | (x << (32 - c));
+            const W = new Array(64);
+            for (let off = 0; off < n; off += 16) {
+                for (let t = 0; t < 16; t++) W[t] = w[off + t] | 0;
+                for (let t = 16; t < 64; t++) {
+                    const s0 = rotr(W[t-15], 7) ^ rotr(W[t-15], 18) ^ (W[t-15] >>> 3);
+                    const s1 = rotr(W[t-2], 17) ^ rotr(W[t-2], 19) ^ (W[t-2] >>> 10);
+                    W[t] = (W[t-16] + s0 + W[t-7] + s1) | 0;
+                }
+                let [a, b, c, d, e, f, g, h] = H;
+                for (let t = 0; t < 64; t++) {
+                    const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+                    const ch = (e & f) ^ (~e & g);
+                    const t1 = (h + S1 + ch + _SHA_K[t] + W[t]) | 0;
+                    const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+                    const maj = (a & b) ^ (a & c) ^ (b & c);
+                    const t2 = (S0 + maj) | 0;
+                    h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+                }
+                H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+                H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+            }
+            return H.map(x => ('00000000' + (x >>> 0).toString(16)).slice(-8)).join('');
+        }
+        function hashAdminPassword(pass, salt) {
+            let h = sha256Hex(salt + ':' + pass);
+            for (let i = 0; i < 3000; i++) h = sha256Hex(h + salt);
+            return h;
+        }
+        function randomHex(bytes) {
+            const arr = new Uint8Array(bytes);
+            if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(arr);
+            else for (let i = 0; i < bytes; i++) arr[i] = Math.floor(Math.random() * 256);
+            return Array.from(arr).map(b => ('0' + b.toString(16)).slice(-2)).join('');
+        }
+
+        // Llave de Firebase a partir del correo (Firebase no admite . # $ [ ] / en las llaves)
+        function adminKey(email) {
+            return String(email || '').trim().toUpperCase().replace(/[.#$\[\]\/%]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+        }
+        function adminKeyToEmail(key) {
+            return String(key || '').replace(/%([0-9A-F]{2})/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
+        }
+        function isValidAdminEmail(e) { return /^[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}$/.test(e) && e.length <= 120; }
+        function isValidAdminName(n) { return /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 _\-]{2,40}$/.test(n); }
+
+        // Zona guardada: 'ALL' o lista de zonas válidas. Devuelve null si no es válida.
+        function normalizeAdminZone(z) {
+            if (z === 'ALL') return 'ALL';
+            const arr = (Array.isArray(z) ? z : (z ? [z] : [])).filter(x => ADMIN_ZONES.includes(x));
+            return arr.length ? arr : null;
+        }
+        function zoneSig(z) { return z === 'ALL' ? 'ALL' : (Array.isArray(z) ? z : [z]).slice().sort().join('|'); }
+        function zoneLabel(z) { return z === 'ALL' ? 'Administrador total' : (Array.isArray(z) ? z : [z]).map(x => String(x).replace('ZONA ', 'Z')).join(', '); }
+
+        // Lista completa de cuentas (base + nuevas), incluyendo las desactivadas
+        function listAdminAccounts() {
+            const rows = [];
+            const seen = new Set();
+            Object.keys(USERS).forEach(email => {
+                const base = USERS[email];
+                const key = adminKey(email);
+                const o = adminUsersOverrides[key] || null;
+                rows.push({
+                    email, key, builtin: true,
+                    name: (o && o.name) || base.name,
+                    zone: (o && normalizeAdminZone(o.zone)) || base.zone,
+                    disabled: !!(o && o.disabled)
+                });
+                seen.add(key);
+            });
+            Object.keys(adminUsersOverrides).forEach(key => {
+                if (seen.has(key)) return;
+                const o = adminUsersOverrides[key];
+                const zone = o && normalizeAdminZone(o.zone);
+                if (!o || !o.name || !zone) return;
+                rows.push({ email: String(o.email || adminKeyToEmail(key)).toUpperCase(), key, builtin: false, name: o.name, zone, disabled: !!o.disabled });
+            });
+            return rows;
+        }
+
+        // Cuentas vigentes con la misma forma que USERS ({ CORREO: { zone, name } }), sin las desactivadas
+        function getEffectiveUsers() {
+            const out = {};
+            listAdminAccounts().forEach(a => { if (!a.disabled) out[a.email] = { zone: a.zone, name: a.name, builtin: a.builtin }; });
+            return out;
+        }
+
+        // Respaldo local del ajuste de cada cuenta (solo hash), para poder entrar aunque la nube tarde
+        function cacheAdminOverride(key, o) {
+            try {
+                const c = JSON.parse(localStorage.getItem('adminOverrideCache') || '{}');
+                if (o) c[key] = o; else delete c[key];
+                localStorage.setItem('adminOverrideCache', JSON.stringify(c));
+            } catch (e) { /* no crítico */ }
+        }
+        function readCachedAdminOverride(key) {
+            try { return (JSON.parse(localStorage.getItem('adminOverrideCache') || '{}'))[key] || null; } catch (e) { return null; }
+        }
+
+        // Valida correo + contraseña contra las cuentas base y los ajustes de la nube.
+        // Devuelve { name, zone, pv } si es una cuenta de administración válida; null si no.
+        // Si la nube no responde en 6 s, usa el último respaldo local o las cuentas base (como siempre).
+        function resolveAdminAccount(u, p) {
+            const base = USERS[u] || null;
+            if (!/^[A-Z0-9._%+\-]+@[A-Z0-9.\-]+$/.test(u) || u.length > 120) return Promise.resolve(null);
+            const key = adminKey(u);
+            ensureFirebaseInit();
+            const fromCloud = new Promise((resolve, reject) => {
+                const timer = setTimeout(() => reject(new Error('timeout')), 6000);
+                firebase.database().ref('adminUsers/' + key).once('value').then(snap => {
+                    clearTimeout(timer); resolve(snap.val() || null);
+                }).catch(err => { clearTimeout(timer); reject(err); });
+            });
+            return fromCloud.then(o => { cacheAdminOverride(key, o); return o; })
+                .catch(() => readCachedAdminOverride(key))
+                .then(o => {
+                    if (o && o.disabled) return null;
+                    if (o && o.passHash && o.salt) {
+                        if (hashAdminPassword(p, o.salt) !== o.passHash) return null;
+                    } else {
+                        if (!base || base.pass !== p) return null;
+                    }
+                    const name = (o && o.name) || (base && base.name);
+                    const zone = (o && normalizeAdminZone(o.zone)) || (base && base.zone);
+                    if (!name || !zone) return null;
+                    return { name, zone, pv: (o && o.passUpdatedAt) || 0 };
+                });
+        }
+
+        function forceLogout(msg) {
+            if (_forcedLogout) return;
+            _forcedLogout = true;
+            try { localStorage.removeItem('currentUser'); } catch (e) {}
+            alert(msg);
+            location.reload();
+        }
+
+        // Escucha en tiempo real las cuentas: los administradores totales ven todas (para el panel);
+        // el resto solo su propia cuenta, para detectar si la desactivan o le cambian permisos.
+        function startAdminAccountsSync() {
+            if (!db || !currentUser || currentUser.type === 'portal') return;
+            const isAll = currentUser.zone === 'ALL';
+            const ownKey = adminKey(currentUser.email);
+            const ref = isAll ? db.ref('adminUsers') : db.ref('adminUsers/' + ownKey);
+            ref.on('value', snap => {
+                const v = snap.val();
+                adminUsersOverrides = isAll ? (v || {}) : (v ? { [ownKey]: v } : {});
+                if (isAll) Object.keys(adminUsersOverrides).forEach(k => cacheAdminOverride(k, adminUsersOverrides[k]));
+                else cacheAdminOverride(ownKey, v || null);
+                try { checkOwnAccountStillValid(); } catch (e) { console.error(e); }
+                try {
+                    applyCurrentUserPermissions();
+                    renderUsersPermissionsPanel();
+                } catch (e) { console.error(e); }
+            }, err => {
+                console.error('No se pudo leer adminUsers:', err);
+                const msg = document.getElementById('admin-accounts-msg');
+                if (msg) { msg.textContent = `✗ No se pueden leer las cuentas de la nube (${err.code || err.message || err}). Revisa las Reglas de Firebase para la ruta adminUsers.`; msg.style.color = '#c62828'; }
+            });
+        }
+
+        // Si a esta persona le quitaron el acceso, le cambiaron la contraseña o los permisos, la sesión abierta lo refleja
+        function checkOwnAccountStillValid() {
+            if (!currentUser || currentUser.type === 'portal' || !currentUser.email) return;
+            const acct = listAdminAccounts().find(a => a.email === currentUser.email);
+            if (!acct || acct.disabled) { forceLogout('Tu acceso de administración fue desactivado. Contacta a un administrador.'); return; }
+            const o = adminUsersOverrides[adminKey(currentUser.email)];
+            if (o && (o.passUpdatedAt || 0) !== (currentUser.pv || 0)) { forceLogout('Tu contraseña fue cambiada por un administrador. Inicia sesión de nuevo con la nueva.'); return; }
+            if (zoneSig(acct.zone) !== zoneSig(currentUser.zone) || acct.name !== currentUser.name) {
+                const typeChanged = (acct.zone === 'ALL') !== (currentUser.zone === 'ALL');
+                currentUser.zone = acct.zone;
+                currentUser.name = acct.name;
+                try { localStorage.setItem('currentUser', JSON.stringify({ email: currentUser.email, name: currentUser.name, zone: currentUser.zone, pv: currentUser.pv || 0 })); } catch (e) {}
+                if (typeChanged) { alert('Tus permisos de administración cambiaron. La página se recargará.'); location.reload(); return; }
+                const disp = document.getElementById('user-display'); if (disp) disp.textContent = currentUser.name;
+                applyCurrentUserPermissions();
+                renderNHSection(); renderNHAnalytics(); renderNHEvaluations();
+                renderManagersSection(); renderMGRAnalytics(); renderMgrEvaluations();
+            }
+        }
+
+        function isLastActiveAllAdmin(email) {
+            return !listAdminAccounts().some(a => a.email !== email && !a.disabled && a.zone === 'ALL');
+        }
+
+        // ---- Panel: lista de cuentas ----
+        function renderAdminAccountsPanel() {
+            const box = document.getElementById('admin-accounts-box');
+            if (!box) return;
+            const isAll = !!(currentUser && currentUser.zone === 'ALL');
+            box.style.display = isAll ? 'block' : 'none';
+            if (!isAll) return;
+            const body = document.getElementById('admin-accounts-body');
+            if (!body) return;
+            const rows = listAdminAccounts();
+            body.innerHTML = rows.map(a => {
+                const me = currentUser && a.email === currentUser.email;
+                const tag = (txt, bg, col) => `<span style="font-size:9.5px;font-weight:bold;background:${bg};color:${col};padding:1px 6px;border-radius:8px;margin-left:6px;">${txt}</span>`;
+                const actions = a.disabled
+                    ? `<button type="button" class="btn btn-sm btn-success" onclick="restoreAdminAccount('${a.email}')"><i class="fas fa-undo"></i> Restaurar</button>`
+                    : `<button type="button" class="btn btn-sm btn-info" onclick="openAdminUserModal('${a.email}')"><i class="fas fa-pen"></i> Editar</button>
+                       ${me ? '' : `<button type="button" class="btn btn-sm btn-danger" onclick="removeAdminAccount('${a.email}')"><i class="fas fa-user-minus"></i> Quitar</button>`}`;
+                return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #c5cae9;${a.disabled ? 'opacity:.55;' : ''}">
+                    <div style="min-width:220px;">
+                        <strong>${escapeHtml(a.name)}</strong>${me ? tag('Tú', '#e8f5e9', '#2e7d32') : ''}${a.disabled ? tag('Desactivado', '#ffebee', '#c62828') : ''}${a.builtin ? '' : tag('Nuevo', '#e3f2fd', '#0d47a1')}
+                        <div style="font-size:11px;color:#777;">${escapeHtml(a.email.toLowerCase())} · ${escapeHtml(zoneLabel(a.zone))}</div>
+                    </div>
+                    <div style="display:flex;gap:6px;">${actions}</div>
+                </div>`;
+            }).join('');
+        }
+
+        // ---- Modal agregar / editar ----
+        let adminModalEmail = null; // null = cuenta nueva
+        function openAdminUserModal(email) {
+            adminModalEmail = email || null;
+            const acct = email ? listAdminAccounts().find(a => a.email === email) : null;
+            document.getElementById('adm-modal-title').innerHTML = acct ? '<i class="fas fa-user-edit"></i> Editar usuario' : '<i class="fas fa-user-plus"></i> Agregar usuario';
+            const emailEl = document.getElementById('adm-email');
+            emailEl.value = acct ? acct.email.toLowerCase() : '';
+            emailEl.disabled = !!acct;
+            document.getElementById('adm-name').value = acct ? acct.name : '';
+            const pass = document.getElementById('adm-pass');
+            pass.value = ''; pass.type = 'password';
+            document.getElementById('adm-pass-hint').textContent = acct
+                ? 'Déjala vacía para conservar la contraseña actual. Si escribes una nueva, mínimo 8 caracteres.'
+                : 'Mínimo 8 caracteres. Anótala o cópiala antes de guardar: después ya no se puede volver a ver.';
+            const zone = acct ? acct.zone : ['ZONA 1'];
+            document.getElementById('adm-role').value = (zone === 'ALL') ? 'ALL' : 'ZONES';
+            ADMIN_ZONES.forEach((z, i) => { document.getElementById('adm-zone-' + (i + 1)).checked = zone !== 'ALL' && (Array.isArray(zone) ? zone : [zone]).includes(z); });
+            toggleAdminRoleZones();
+            const msg = document.getElementById('adm-modal-msg'); msg.textContent = '';
+            // Una persona no puede quitarse a sí misma el acceso total (evita quedarse fuera)
+            const self = acct && currentUser && acct.email === currentUser.email;
+            document.getElementById('adm-role').disabled = !!(self && acct.zone === 'ALL');
+            document.getElementById('adminUserModal').style.display = 'flex';
+        }
+        function closeAdminUserModal() { document.getElementById('adminUserModal').style.display = 'none'; }
+        function toggleAdminRoleZones() {
+            document.getElementById('adm-zones-row').style.display = document.getElementById('adm-role').value === 'ZONES' ? 'block' : 'none';
+        }
+        function toggleAdminPassVisibility() {
+            const p = document.getElementById('adm-pass'); p.type = p.type === 'password' ? 'text' : 'password';
+        }
+        function generateAdminPassword() {
+            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+            const arr = new Uint8Array(12);
+            if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(arr);
+            else for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+            const p = Array.from(arr).map(b => alphabet[b % alphabet.length]).join('');
+            const el = document.getElementById('adm-pass'); el.value = p; el.type = 'text';
+        }
+        function copyAdminPassword() {
+            const v = document.getElementById('adm-pass').value;
+            const msg = document.getElementById('adm-modal-msg');
+            if (!v) { msg.textContent = 'Primero escribe o genera una contraseña.'; msg.style.color = '#c62828'; return; }
+            const ok = () => { msg.textContent = 'Contraseña copiada al portapapeles.'; msg.style.color = '#2e7d32'; };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(ok).catch(() => { msg.textContent = 'No se pudo copiar automáticamente; cópiala manualmente.'; msg.style.color = '#c62828'; });
+            else { const t = document.getElementById('adm-pass'); const prev = t.type; t.type = 'text'; t.select(); try { document.execCommand('copy'); ok(); } catch (e) {} t.type = prev; }
+        }
+
+        function _adminModalError(text) {
+            const msg = document.getElementById('adm-modal-msg'); msg.textContent = text; msg.style.color = '#c62828';
+        }
+
+        function saveAdminUserForm() {
+            if (!currentUser || currentUser.zone !== 'ALL') return _adminModalError('Solo un administrador total puede modificar cuentas.');
+            if (!db) return _adminModalError('Aún no hay conexión con Firebase. Espera unos segundos e intenta de nuevo.');
+            const isNew = !adminModalEmail;
+            const email = isNew ? document.getElementById('adm-email').value.trim().toUpperCase() : adminModalEmail;
+            const name = document.getElementById('adm-name').value.trim().replace(/\s+/g, ' ');
+            const pass = document.getElementById('adm-pass').value;
+            const role = document.getElementById('adm-role').value;
+            const zonesChecked = ADMIN_ZONES.filter((z, i) => document.getElementById('adm-zone-' + (i + 1)).checked);
+            const zone = role === 'ALL' ? 'ALL' : zonesChecked;
+
+            if (!isValidAdminEmail(email)) return _adminModalError('Escribe un correo válido (ejemplo: nombre@universidadprestocash.mx).');
+            if (!isValidAdminName(name)) return _adminModalError('El nombre debe tener de 2 a 40 caracteres: solo letras, números, espacios, guion o guion bajo (sin puntos ni símbolos).');
+            if (role === 'ZONES' && !zonesChecked.length) return _adminModalError('Marca al menos una zona para este usuario.');
+            if (isNew && pass.length < 8) return _adminModalError('Escribe una contraseña de mínimo 8 caracteres (o usa "Generar").');
+            if (!isNew && pass && pass.length < 8) return _adminModalError('La nueva contraseña debe tener mínimo 8 caracteres.');
+
+            const accounts = listAdminAccounts();
+            const current = accounts.find(a => a.email === email) || null;
+            if (isNew && current) return _adminModalError('Ya existe una cuenta con ese correo' + (current.disabled ? ' (está desactivada: usa "Restaurar").' : '.'));
+            if (accounts.some(a => a.email !== email && a.name.toLowerCase() === name.toLowerCase())) return _adminModalError('Ya existe otro usuario con ese nombre. Usa uno distinto.');
+            const isSelf = currentUser.email === email;
+            if (isSelf && zone !== 'ALL') return _adminModalError('No puedes quitarte a ti mismo el acceso total.');
+            if (current && current.zone === 'ALL' && zone !== 'ALL' && isLastActiveAllAdmin(email)) return _adminModalError('Debe quedar al menos un administrador total activo.');
+
+            const key = adminKey(email);
+            const stamp = Date.now();
+            const base = 'adminUsers/' + key + '/';
+            const updates = {};
+            updates[base + 'email'] = email;
+            updates[base + 'name'] = name;
+            updates[base + 'zone'] = zone;
+            updates[base + 'updatedAt'] = stamp;
+            updates[base + 'updatedBy'] = currentUser.name;
+            if (isNew) updates[base + 'createdAt'] = stamp;
+            if (pass) {
+                const salt = randomHex(16);
+                updates[base + 'salt'] = salt;
+                updates[base + 'passHash'] = hashAdminPassword(pass, salt);
+                updates[base + 'passUpdatedAt'] = stamp;
+            }
+            // Si cambia el nombre, los permisos por módulo (guardados por nombre) se mueven al nombre nuevo
+            const oldName = current ? current.name : null;
+            if (oldName && oldName !== name && allUserPermissions[oldName]) {
+                updates['userPermissions/' + name] = allUserPermissions[oldName];
+                updates['userPermissions/' + oldName] = null;
+            }
+            // Zonas de un usuario por zona: si se cambiaron (o es nuevo), sus permisos por módulo parten de esas zonas
+            if (zone !== 'ALL' && (isNew || !current || zoneSig(current.zone) !== zoneSig(zone))) {
+                updates['userPermissions/' + name] = { nhZones: zone, mgrZones: zone };
+            }
+
+            const prevPv = currentUser.pv;
+            if (isSelf && pass) { currentUser.pv = stamp; } // tu propia sesión sigue abierta tras cambiar tu clave
+            const btn = document.getElementById('adm-save-btn'); btn.disabled = true;
+            const msg = document.getElementById('adm-modal-msg'); msg.textContent = 'Guardando...'; msg.style.color = '#555';
+            db.ref().update(updates).then(() => {
+                btn.disabled = false;
+                if (isSelf) {
+                    currentUser.name = name;
+                    try { localStorage.setItem('currentUser', JSON.stringify({ email: currentUser.email, name: currentUser.name, zone: currentUser.zone, pv: currentUser.pv || 0 })); } catch (e) {}
+                    const disp = document.getElementById('user-display'); if (disp) disp.textContent = currentUser.name;
+                }
+                closeAdminUserModal();
+                const m = document.getElementById('admin-accounts-msg');
+                if (m) { m.textContent = (isNew ? 'Usuario agregado ✓ ' : 'Cambios guardados ✓ ') + `(${name})`; m.style.color = '#2e7d32'; setTimeout(() => { m.textContent = ''; }, 4000); }
+                showCloudSave();
+            }).catch(err => {
+                btn.disabled = false;
+                if (isSelf && pass) currentUser.pv = prevPv;
+                console.error('Error guardando cuenta de administración:', err);
+                _adminModalError('✗ NO se guardó (' + ((err && (err.code || err.message)) || err) + '). Revisa las Reglas de Firebase para adminUsers e inténtalo de nuevo.');
+            });
+        }
+
+        function removeAdminAccount(email) {
+            const a = listAdminAccounts().find(x => x.email === email);
+            if (!a || !currentUser || currentUser.zone !== 'ALL' || !db) return;
+            const msg = document.getElementById('admin-accounts-msg');
+            const fail = t => { if (msg) { msg.textContent = t; msg.style.color = '#c62828'; } };
+            if (email === currentUser.email) return fail('✗ No puedes quitarte a ti mismo.');
+            if (a.zone === 'ALL' && isLastActiveAllAdmin(email)) return fail('✗ Debe quedar al menos un administrador total activo.');
+            const extra = a.builtin ? 'Podrás restaurarlo después con el botón "Restaurar".' : 'Esta cuenta se eliminará definitivamente.';
+            if (!confirm(`¿Quitar el acceso de ${a.name}?\n\nYa no podrá iniciar sesión (si tiene la sesión abierta, se cerrará). ${extra}`)) return;
+            const key = adminKey(email);
+            const updates = {};
+            if (a.builtin) {
+                updates['adminUsers/' + key + '/email'] = email;
+                updates['adminUsers/' + key + '/name'] = a.name;
+                updates['adminUsers/' + key + '/zone'] = a.zone;
+                updates['adminUsers/' + key + '/disabled'] = true;
+                updates['adminUsers/' + key + '/updatedAt'] = Date.now();
+                updates['adminUsers/' + key + '/updatedBy'] = currentUser.name;
+            } else {
+                updates['adminUsers/' + key] = null;
+                if (allUserPermissions[a.name]) updates['userPermissions/' + a.name] = null;
+            }
+            if (msg) { msg.textContent = 'Guardando...'; msg.style.color = '#555'; }
+            db.ref().update(updates).then(() => {
+                if (msg) { msg.textContent = `Acceso quitado ✓ (${a.name})`; msg.style.color = '#2e7d32'; setTimeout(() => { msg.textContent = ''; }, 4000); }
+                showCloudSave();
+            }).catch(err => { console.error(err); fail('✗ NO se pudo quitar (' + ((err && (err.code || err.message)) || err) + ').'); });
+        }
+
+        function restoreAdminAccount(email) {
+            const a = listAdminAccounts().find(x => x.email === email);
+            if (!a || !currentUser || currentUser.zone !== 'ALL' || !db) return;
+            const msg = document.getElementById('admin-accounts-msg');
+            const key = adminKey(email);
+            db.ref('adminUsers/' + key).update({ disabled: null, updatedAt: Date.now(), updatedBy: currentUser.name }).then(() => {
+                if (msg) { msg.textContent = `Acceso restaurado ✓ (${a.name})`; msg.style.color = '#2e7d32'; setTimeout(() => { msg.textContent = ''; }, 4000); }
+                showCloudSave();
+            }).catch(err => { console.error(err); if (msg) { msg.textContent = '✗ NO se pudo restaurar (' + ((err && (err.code || err.message)) || err) + ').'; msg.style.color = '#c62828'; } });
+        }
+
+        // =====================================================================================
+        //  CONEXIÓN ESTABLE CON LA NUBE
+        //  - "Conectando..." durante unos segundos antes de marcar "Desconectado" (no alarma en falso).
+        //  - Si de verdad no conecta, reintenta sola cada 15 s, al volver internet y al volver a la pestaña.
+        //  - Cuenta los cambios que aún no llegan a la nube y avisa antes de cerrar la página.
+        // =====================================================================================
+        let connGraceOver = false;
+        let connWatchStarted = false;
+        let pendingWrites = 0;
+        let lastForceReconnect = 0;
+
+        function updateConnectionBadge() {
+            const el = document.getElementById('firebaseStatus');
+            if (!el) return;
+            if (isConnected) {
+                const sync = pendingWrites > 0;
+                el.textContent = sync ? `Sincronizando ${pendingWrites} cambio(s)...` : 'Conectado';
+                el.style.background = sync ? '#ef6c00' : '#2e7d32';
+                el.style.cursor = ''; el.title = '';
+            } else if (!connGraceOver) {
+                el.textContent = 'Conectando...'; el.style.background = '#ef6c00';
+                el.style.cursor = ''; el.title = '';
+            } else {
+                el.textContent = pendingWrites > 0 ? `Desconectado · ${pendingWrites} cambio(s) sin sincronizar` : 'Desconectado · reintentando...';
+                el.style.background = '#c62828';
+                el.style.cursor = 'pointer'; el.title = 'Clic para reintentar la conexión ahora';
+            }
+        }
+
+        function forceReconnect() {
+            if (!db || isConnected) return;
+            const now = Date.now();
+            if (now - lastForceReconnect < 5000) return;
+            lastForceReconnect = now;
+            try { db.goOffline(); } catch (e) {}
+            setTimeout(() => { try { db.goOnline(); } catch (e) {} }, 400);
+        }
+
+        function showQueuedSave() {
+            const n = document.getElementById('saveNotification');
+            if (!n) return;
+            n.style.display = 'block'; n.style.background = '#ef6c00';
+            n.textContent = '⏳ Sin conexión: el cambio se enviará al reconectar. No cierres la página.';
+            setTimeout(() => { n.style.display = 'none'; }, 4500);
+        }
+
+        // Envuelve set/update/remove de Firebase solo para CONTAR cambios pendientes (devuelve la misma promesa)
+        function trackFirebaseWrites() {
+            try {
+                const proto = firebase.database.Reference.prototype;
+                if (proto.__writesTracked) return;
+                proto.__writesTracked = true;
+                ['set', 'update', 'remove'].forEach(fn => {
+                    const orig = proto[fn];
+                    if (typeof orig !== 'function') return;
+                    proto[fn] = function () {
+                        const p = orig.apply(this, arguments);
+                        if (p && typeof p.then === 'function') {
+                            pendingWrites++;
+                            if (!isConnected) showQueuedSave();
+                            updateConnectionBadge();
+                            const done = () => { pendingWrites = Math.max(0, pendingWrites - 1); updateConnectionBadge(); };
+                            p.then(done, done);
+                        }
+                        return p;
+                    };
+                });
+            } catch (e) { console.warn('No se pudo activar el conteo de cambios pendientes:', e); }
+        }
+
+        function startConnectionWatch() {
+            if (connWatchStarted) return;
+            connWatchStarted = true;
+            trackFirebaseWrites();
+            const el = document.getElementById('firebaseStatus');
+            if (el) el.onclick = () => { if (!isConnected) { lastForceReconnect = 0; forceReconnect(); } };
+            setTimeout(() => { connGraceOver = true; updateConnectionBadge(); }, 8000);
+            setInterval(() => { if (!isConnected && connGraceOver) forceReconnect(); }, 15000);
+            window.addEventListener('online', () => { lastForceReconnect = 0; forceReconnect(); });
+            window.addEventListener('beforeunload', e => {
+                if (pendingWrites > 0) { e.preventDefault(); e.returnValue = ''; return ''; }
+            });
+        }
+
+        // =====================================================================================
+        //  VISTAS QUE DEPENDEN DE LA FECHA DE HOY (buzón de notificaciones, días restantes, etc.)
+        //  Se recalculan al cambiar de día, al volver a la pestaña y al recuperar la conexión,
+        //  para que nunca se queden con la fecha de ayer aunque la página siga abierta.
+        // =====================================================================================
+        let _lastDayKey = null;
+        function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+
+        function refreshNotificationsNow() {
+            try { updateNHNotifications(); } catch (e) { console.error('Notificaciones NI:', e); }
+            try { updateMgrNotifications(); } catch (e) { console.error('Notificaciones Gerenciales:', e); }
+        }
+
+        function refreshIfDayChanged(forceNotifications) {
+            const k = todayKey();
+            const changed = _lastDayKey !== null && k !== _lastDayKey;
+            _lastDayKey = k;
+            if (changed) {
+                refreshNotificationsNow();
+                try {
+                    renderNHSection(); renderNHAnalytics(); renderNHEvaluations();
+                    renderManagersSection(); renderMGRAnalytics(); renderMgrEvaluations();
+                } catch (e) { console.error('Refresco por cambio de día:', e); }
+            } else if (forceNotifications) {
+                refreshNotificationsNow();
+            }
+        }
+
+        function startDailyRefresh() {
+            _lastDayKey = todayKey();
+            setInterval(() => refreshIfDayChanged(false), 30000);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') { refreshIfDayChanged(true); if (!isConnected) forceReconnect(); }
+            });
+            window.addEventListener('focus', () => refreshIfDayChanged(true));
+        }
 
         // ===== Temas visuales (preferencia personal, guardada en este dispositivo) =====
         const VISUAL_THEMES = {
@@ -1180,16 +1766,19 @@
                     }
                 });
 
+                startConnectionWatch();
+                startAdminAccountsSync();
+                startDailyRefresh();
+
                 setInterval(updateClock, 1000);
                 updateClock();
 
                 db.ref(".info/connected").on("value", snap => {
-                    isConnected = snap.val();
-                    const el = document.getElementById('firebaseStatus');
+                    isConnected = snap.val() === true;
+                    updateConnectionBadge();
                     if (isConnected) {
-                        el.textContent = "Conectado"; el.style.background = "#2e7d32";
-                    } else {
-                        el.textContent = "Desconectado (Local)"; el.style.background = "#c62828";
+                        // Al reconectar, refresca el buzón de notificaciones con los datos y la fecha de hoy
+                        refreshIfDayChanged(true);
                     }
                 });
 
@@ -1370,17 +1959,30 @@
             const u = document.getElementById('login-email').value.toUpperCase().trim();
             const p = document.getElementById('login-password').value.trim();
             if (isLoginLocked()) { showLoginLockedMessage(); return; }
-            if(USERS[u] && USERS[u].pass === p) {
-                clearLoginAttempts();
-                // OJO SEGURIDAD: nunca guardar la contraseña en currentUser/localStorage.
-                // Solo se conserva lo necesario para operar la sesión (zona, nombre, correo).
-                currentUser = { email:u, name: USERS[u].name, zone: USERS[u].zone };
-                localStorage.setItem('currentUser', JSON.stringify(currentUser));
-                document.getElementById('loginModal').style.display = 'none';
-                initSystem();
-                return;
-            }
+            if (loginBusy) return;
+            loginBusy = true;
+            // Valida contra las cuentas base (USERS) y los ajustes hechos desde el panel de Administración
+            resolveAdminAccount(u, p).then(acct => {
+                loginBusy = false;
+                if (acct) {
+                    clearLoginAttempts();
+                    // OJO SEGURIDAD: nunca guardar la contraseña en currentUser/localStorage.
+                    // Solo se conserva lo necesario para operar la sesión (zona, nombre, correo).
+                    currentUser = { email:u, name: acct.name, zone: acct.zone, pv: acct.pv };
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    document.getElementById('loginModal').style.display = 'none';
+                    initSystem();
+                    return;
+                }
+                loginAsPortal(u, p);
+            }).catch(err => {
+                loginBusy = false;
+                console.error('Error validando acceso administrativo:', err);
+                loginAsPortal(u, p);
+            });
+        }
 
+        function loginAsPortal(u, p) {
             // No es un usuario administrativo: intenta como Portal de Evaluados (Gerenciales)
             ensureFirebaseInit();
             document.getElementById('login-error').style.display = 'none';
@@ -1442,7 +2044,7 @@
             passEl.value = '';
             passEl.focus();
         }
-        function logout() { localStorage.clear(); location.reload(); }
+        function logout() { localStorage.removeItem('currentUser'); location.reload(); }
 
         // --- MANEJO DE PESTAÑAS Y BUZONES ---
         function switchMainTab(id) {
@@ -2046,7 +2648,7 @@
         // Devuelve las zonas por defecto de un usuario (a partir de USERS) cuando aún no tiene
         // permisos personalizados guardados en Firebase — así nada se rompe la primera vez.
         function getDefaultZonesForUser(email) {
-            const u = USERS[email];
+            const u = getEffectiveUsers()[email] || ((currentUser && currentUser.email === email) ? currentUser : null);
             if (!u) return [];
             if (u.zone === 'ALL') return ['ALL'];
             return Array.isArray(u.zone) ? u.zone.slice() : [u.zone];
@@ -2112,8 +2714,9 @@
                 <button type="button" class="btn btn-sm" style="background:#1a237e;color:white;" onclick="testUserPermissionsConnection()"><i class="fas fa-cloud"></i> Verificar guardado en la nube</button>
                 <span id="users-permissions-test-msg" style="font-size:11px;font-weight:bold;"></span>
             </div>`;
-            Object.keys(USERS).forEach(email => {
-                const u = USERS[email];
+            const effectiveUsers = getEffectiveUsers();
+            Object.keys(effectiveUsers).forEach(email => {
+                const u = effectiveUsers[email];
                 if (u.zone === 'ALL') {
                     html += `<div style="padding:8px 0;border-bottom:1px solid #c5cae9;"><strong>${u.name}</strong> <span style="color:#888;font-size:11px;">— Administrador (acceso total, ambos módulos)</span></div>`;
                     return;
@@ -2137,6 +2740,7 @@
                 </div>`;
             });
             body.innerHTML = html;
+            renderAdminAccountsPanel();
         }
 
         // Escribe y lee de inmediato un valor de prueba en userPermissions, para confirmar que la
@@ -3112,6 +3716,7 @@
 
             list.innerHTML = items.map(it => it.html).join('');
             document.getElementById('pending-count-nh').textContent = count;
+            document.getElementById('pending-count-nh').title = 'Actualizado: ' + new Date().toLocaleString('es-MX');
             if(count===0) list.innerHTML = '<div style="padding:10px;text-align:center">No hay pendientes</div>';
         }
 
@@ -3135,6 +3740,7 @@
                 }
             });
             document.getElementById('pending-count-mgr').textContent = count;
+            document.getElementById('pending-count-mgr').title = 'Actualizado: ' + new Date().toLocaleString('es-MX');
             if(count===0) list.innerHTML = '<div style="padding:10px;text-align:center">No hay pendientes</div>';
         }
 
